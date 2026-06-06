@@ -20,11 +20,11 @@
 当前项目默认配置通常在 `.env` 中：
 
 ```env
-DATABASE_URL=postgresql+asyncpg://kg_user:kg_password@localhost:5433/knowledge_graph
-DATABASE_URL_SYNC=postgresql+psycopg://kg_user:kg_password@localhost:5433/knowledge_graph
+DATABASE_URL=postgresql+asyncpg://kg_user:replace-me-postgres-password@localhost:5433/knowledge_graph
+DATABASE_URL_SYNC=postgresql+psycopg://kg_user:replace-me-postgres-password@localhost:5433/knowledge_graph
 MINIO_ENDPOINT=http://127.0.0.1:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
+MINIO_ACCESS_KEY=replace-me-minio-access-key
+MINIO_SECRET_KEY=replace-me-minio-secret-key
 MINIO_BUCKET=knowledge-graph
 ```
 
@@ -72,7 +72,7 @@ mkdir -p backup
 如果 PostgreSQL 暴露在本机端口，例如当前项目常见配置 `127.0.0.1:5433`：
 
 ```bash
-PGPASSWORD='kg_password' pg_dump \
+PGPASSWORD='replace-me-postgres-password' pg_dump \
   -h 127.0.0.1 \
   -p 5433 \
   -U kg_user \
@@ -131,10 +131,10 @@ mc --version
 根据 `.env` 中的 MinIO 配置设置 alias：
 
 ```bash
-mc alias set oldminio http://127.0.0.1:9000 minioadmin minioadmin
+mc alias set oldminio http://127.0.0.1:9000 replace-me-minio-access-key replace-me-minio-secret-key
 ```
 
-如果你的 `.env` 里不是 `minioadmin/minioadmin`，请替换为实际的：
+如果你的 `.env` 里不是 `replace-me-minio-access-key/replace-me-minio-secret-key`，请替换为实际的：
 
 ```bash
 mc alias set oldminio <MINIO_ENDPOINT> <MINIO_ACCESS_KEY> <MINIO_SECRET_KEY>
@@ -214,7 +214,7 @@ sudo -u postgres psql
 执行：
 
 ```sql
-CREATE USER kg_user WITH PASSWORD 'kg_password';
+CREATE USER kg_user WITH PASSWORD 'replace-me-postgres-password';
 CREATE DATABASE knowledge_graph OWNER kg_user;
 \c knowledge_graph
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -229,7 +229,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 如果用户或数据库已存在，可以使用：
 
 ```sql
-ALTER USER kg_user WITH PASSWORD 'kg_password';
+ALTER USER kg_user WITH PASSWORD 'replace-me-postgres-password';
 CREATE DATABASE knowledge_graph OWNER kg_user;
 ```
 
@@ -240,7 +240,7 @@ CREATE DATABASE knowledge_graph OWNER kg_user;
 如果新服务器 PostgreSQL 端口是 `5432`：
 
 ```bash
-PGPASSWORD='kg_password' pg_restore \
+PGPASSWORD='replace-me-postgres-password' pg_restore \
   -h 127.0.0.1 \
   -p 5432 \
   -U kg_user \
@@ -253,7 +253,7 @@ PGPASSWORD='kg_password' pg_restore \
 如果新服务器使用项目 Docker Compose 暴露的 `5433`，把端口改为 `5433`：
 
 ```bash
-PGPASSWORD='kg_password' pg_restore \
+PGPASSWORD='replace-me-postgres-password' pg_restore \
   -h 127.0.0.1 \
   -p 5433 \
   -U kg_user \
@@ -266,7 +266,7 @@ PGPASSWORD='kg_password' pg_restore \
 验证表是否恢复：
 
 ```bash
-PGPASSWORD='kg_password' psql \
+PGPASSWORD='replace-me-postgres-password' psql \
   -h 127.0.0.1 \
   -p 5432 \
   -U kg_user \
@@ -277,7 +277,7 @@ PGPASSWORD='kg_password' psql \
 检查关键表数量，例如：
 
 ```bash
-PGPASSWORD='kg_password' psql \
+PGPASSWORD='replace-me-postgres-password' psql \
   -h 127.0.0.1 \
   -p 5432 \
   -U kg_user \
@@ -290,7 +290,7 @@ PGPASSWORD='kg_password' psql \
 ### 8.1 配置新 MinIO alias
 
 ```bash
-mc alias set newminio http://127.0.0.1:9000 minioadmin minioadmin
+mc alias set newminio http://127.0.0.1:9000 replace-me-minio-access-key replace-me-minio-secret-key
 ```
 
 如果新服务器 MinIO 账号不同，请替换为实际值。
@@ -321,12 +321,12 @@ mc du newminio/knowledge-graph
 如果 PostgreSQL 使用本机 `5432`：
 
 ```env
-DATABASE_URL=postgresql+asyncpg://kg_user:kg_password@127.0.0.1:5432/knowledge_graph
-DATABASE_URL_SYNC=postgresql+psycopg://kg_user:kg_password@127.0.0.1:5432/knowledge_graph
+DATABASE_URL=postgresql+asyncpg://kg_user:replace-me-postgres-password@127.0.0.1:5432/knowledge_graph
+DATABASE_URL_SYNC=postgresql+psycopg://kg_user:replace-me-postgres-password@127.0.0.1:5432/knowledge_graph
 
 MINIO_ENDPOINT=http://127.0.0.1:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
+MINIO_ACCESS_KEY=replace-me-minio-access-key
+MINIO_SECRET_KEY=replace-me-minio-secret-key
 MINIO_BUCKET=knowledge-graph
 MINIO_REGION=us-east-1
 MINIO_PRESIGNED_EXPIRY_SECONDS=3600
@@ -335,8 +335,8 @@ MINIO_PRESIGNED_EXPIRY_SECONDS=3600
 如果 PostgreSQL 使用项目 Docker Compose 映射端口 `5433`：
 
 ```env
-DATABASE_URL=postgresql+asyncpg://kg_user:kg_password@127.0.0.1:5433/knowledge_graph
-DATABASE_URL_SYNC=postgresql+psycopg://kg_user:kg_password@127.0.0.1:5433/knowledge_graph
+DATABASE_URL=postgresql+asyncpg://kg_user:replace-me-postgres-password@127.0.0.1:5433/knowledge_graph
+DATABASE_URL_SYNC=postgresql+psycopg://kg_user:replace-me-postgres-password@127.0.0.1:5433/knowledge_graph
 ```
 
 ## 10. 运行迁移和启动服务
@@ -391,10 +391,10 @@ npm --prefix web run build
 
 ```bash
 # PostgreSQL 表
-PGPASSWORD='kg_password' psql -h 127.0.0.1 -p 5432 -U kg_user -d knowledge_graph -c '\dt'
+PGPASSWORD='replace-me-postgres-password' psql -h 127.0.0.1 -p 5432 -U kg_user -d knowledge_graph -c '\dt'
 
 # pgvector 扩展
-PGPASSWORD='kg_password' psql -h 127.0.0.1 -p 5432 -U kg_user -d knowledge_graph -c 'select extname from pg_extension;'
+PGPASSWORD='replace-me-postgres-password' psql -h 127.0.0.1 -p 5432 -U kg_user -d knowledge_graph -c 'select extname from pg_extension;'
 
 # MinIO bucket
 mc ls newminio/knowledge-graph
@@ -491,7 +491,7 @@ mc find newminio/knowledge-graph --maxdepth 3 | head
 ```bash
 mkdir -p backup
 
-PGPASSWORD='kg_password' pg_dump \
+PGPASSWORD='replace-me-postgres-password' pg_dump \
   -h 127.0.0.1 \
   -p 5433 \
   -U kg_user \
@@ -499,7 +499,7 @@ PGPASSWORD='kg_password' pg_dump \
   -Fc \
   -f backup/knowledge_graph.dump
 
-mc alias set oldminio http://127.0.0.1:9000 minioadmin minioadmin
+mc alias set oldminio http://127.0.0.1:9000 replace-me-minio-access-key replace-me-minio-secret-key
 mkdir -p backup/minio
 mc mirror oldminio/knowledge-graph backup/minio/knowledge-graph
 
@@ -519,7 +519,7 @@ sudo -u postgres psql
 PostgreSQL 中：
 
 ```sql
-CREATE USER kg_user WITH PASSWORD 'kg_password';
+CREATE USER kg_user WITH PASSWORD 'replace-me-postgres-password';
 CREATE DATABASE knowledge_graph OWNER kg_user;
 \c knowledge_graph
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -529,7 +529,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 恢复：
 
 ```bash
-PGPASSWORD='kg_password' pg_restore \
+PGPASSWORD='replace-me-postgres-password' pg_restore \
   -h 127.0.0.1 \
   -p 5432 \
   -U kg_user \
@@ -538,7 +538,7 @@ PGPASSWORD='kg_password' pg_restore \
   --if-exists \
   /tmp/backup/knowledge_graph.dump
 
-mc alias set newminio http://127.0.0.1:9000 minioadmin minioadmin
+mc alias set newminio http://127.0.0.1:9000 replace-me-minio-access-key replace-me-minio-secret-key
 mc mb --ignore-existing newminio/knowledge-graph
 mc mirror /tmp/backup/minio/knowledge-graph newminio/knowledge-graph
 ```

@@ -21,6 +21,8 @@ const MemoryTreePage = lazy(() => import("./pages/MemoryTreePage").then((m) => (
 const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));
 const ReviewSuggestionsPage = lazy(() => import("./pages/ReviewSuggestionsPage").then((m) => ({ default: m.ReviewSuggestionsPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const HandbookPage = lazy(() => import("./pages/HandbookPage").then((m) => ({ default: m.HandbookPage })));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })));
 
 function PageLoader() {
   return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading...</div>;
@@ -86,6 +88,8 @@ export default function App() {
             <Route path="/sources/:id" element={<LazyPage><SourceDetailPage /></LazyPage>} />
             <Route path="/review" element={<LazyPage><ReviewPage /></LazyPage>} />
             <Route path="/settings" element={<LazyPage><SettingsPage /></LazyPage>} />
+            <Route path="/handbook" element={<LazyPage><HandbookPage /></LazyPage>} />
+            <Route path="/admin/users" element={<AdminRoute><LazyPage><AdminUsersPage /></LazyPage></AdminRoute>} />
             <Route path="/settings/agents" element={<LazyPage><AgentProfilesPage /></LazyPage>} />
             <Route path="/settings/profile" element={<LazyPage><UserProfilePage /></LazyPage>} />
             <Route path="/profiles" element={<Navigate to="/settings/agents" replace />} />

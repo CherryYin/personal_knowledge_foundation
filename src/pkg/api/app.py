@@ -44,6 +44,7 @@ from pkg.api.wiki import router as wiki_router
 from pkg.api.memory import router as memory_router
 from pkg.api.connectors import router as connectors_router
 from pkg.api.review import router as review_router
+from pkg.api.calendar_reminders import router as calendar_reminders_router
 
 # Configure root logger so all app loggers (pkg.*) output to console.
 # This is a no-op if logging is already configured (e.g. by pytest).
@@ -271,6 +272,7 @@ app.include_router(wiki_router, prefix="/wiki", tags=["wiki"])
 app.include_router(memory_router, prefix="/memory", tags=["memory"])
 app.include_router(connectors_router, prefix="/connectors", tags=["connectors"])
 app.include_router(review_router, prefix="/review", tags=["review"])
+app.include_router(calendar_reminders_router, prefix="/calendar/reminders", tags=["calendar-reminders"])
 
 
 @app.get("/health")

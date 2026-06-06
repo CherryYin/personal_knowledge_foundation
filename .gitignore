@@ -20,3 +20,4 @@ debug*
 
 .vscode/*
 .DS_Store
+*:Zone.Identifier

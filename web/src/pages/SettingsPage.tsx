@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BarChart3, Bot, Brain, DatabaseZap, MonitorCog, Settings, Shield, Zap } from "lucide-react";
+import { BarChart3, BookMarked, Bot, Brain, DatabaseZap, MonitorCog, Settings, Shield, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -11,6 +11,7 @@ export function SettingsPage() {
 		{ title: "User Profile", description: "Review the learned profile used to adapt answers.", to: "/settings/profile", icon: Brain },
 		{ title: "Agent Profiles", description: "Configure how agents operate.", to: "/settings/agents", icon: Bot },
 		{ title: "Skills", description: "Manage reusable chat skills.", to: "/settings/skills", icon: Zap },
+		{ title: "User Handbook", description: "Learn the main pages, workflows, and recommended usage.", to: "/handbook", icon: BookMarked },
 		...(isAdmin ? [{ title: "Admin Users", description: "Manage user approvals and roles.", to: "/admin/users", icon: Shield }] : []),
 	];
 

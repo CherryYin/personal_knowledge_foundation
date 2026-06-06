@@ -20,6 +20,7 @@ import {
 	Bell,
 	Settings,
 	Home,
+	BookMarked,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ const navSections = [
 		label: "Home",
 		items: [
 			{ to: "/", icon: Home, label: "Home" },
+			{ to: "/handbook", icon: BookMarked, label: "Handbook" },
 								],
 	},
 	{
