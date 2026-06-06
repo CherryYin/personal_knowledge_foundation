@@ -5,90 +5,120 @@
 <h1 align="center">Seagull — Personal Knowledge Graph</h1>
 
 <p align="center">
-  A three-layer personal knowledge mining system that turns Markdown notes, PDFs, and other raw materials into a searchable, chat-enabled intelligent knowledge base.
+  A personal research and knowledge-mining system that turns Markdown, PDFs, web pages, RSS feeds, GitHub repositories, and arXiv papers into a searchable, traceable, conversational knowledge graph.
 </p>
 
 <p align="center">
   <a href="README.md">中文</a> | <a href="README.en.md">English</a>
 </p>
 
+## Overview
+
+Seagull is a **FastAPI + React** based personal knowledge mining system. The goal is not just note management, but a durable **Personal Knowledge Graph** with:
+
+- continuous source ingestion
+- traceable knowledge processing
+- deterministic-first retrieval
+- agent workflows on top of the knowledge base
+
+Typical use cases:
+
+- individual researchers organizing long-term topics
+- content creators building sources, references, and viewpoints
+- AI builders creating a private retrieval-and-agent foundation
+- teams validating internal knowledge assistant prototypes
+
+## Core Capabilities
+
+- **Multi-source ingestion**: Markdown, PDF, Office documents, web pages, RSS, GitHub repositories, arXiv papers
+- **Knowledge layering**: Source → Note → Memory / Wiki / Review Suggestion
+- **Hybrid retrieval**: SQL filters, text-style search, vector search, hybrid recall
+- **Agent workflows**: Strands-based Action Agent using project tools for search, reading, writing, and organization
+- **Persistent sessions**: chat history, agent profiles, skills, and run events are stored
+- **Knowledge maintenance**: Review Suggestions, Wiki Refresh, Discovery, Memory Graph
+- **Object storage support**: local content plus MinIO / S3-compatible storage
+- **Extensible skills**: skills and agent profiles for different task modes
+
 ## Architecture
 
 ```text
-L1 Sources (raw materials)  →  L2 Notes (structured notes)  →  L3 Insights (planned)
-         ↓                              ↓
-   vector embeddings             vector embeddings
-   + chunk embeddings            + structured metadata
-   + full-text index             + full-text index
-         ↓                              ↓
-              ┌─────────────────────┐
-              │   Retriever Agent   │  (deterministic: SQL / vector / hybrid)
-              └─────────┬───────────┘
-                        ↓
-              ┌─────────────────────┐
-              │    Action Agent     │  (model-driven: Strands Agent + LLM)
-              │   9 built-in tools  │
-              │   + dynamic Skills  │
-              └─────────────────────┘
+Raw Sources
+  ├─ Markdown / PDF / Web / RSS / GitHub / arXiv
+  ↓
+Ingestion & Extraction
+  ├─ text extraction
+  ├─ chunking / embeddings
+  └─ metadata normalization
+  ↓
+Knowledge Layers
+  ├─ Sources
+  ├─ Notes
+  ├─ Memory Nodes / Edges
+  ├─ Wiki Pages
+  └─ Reviews / Discovery
+  ↓
+Retrieval Layer
+  ├─ SQL filters
+  ├─ Vector search
+  ├─ Hybrid retrieval
+  ↓
+Action Agent
+  ├─ Search / Read / Write tools
+  ├─ Workflow templates
+  └─ User profiles & skills
 ```
-
-- **Retriever Agent** — deterministic retrieval layer with SQL filters, vector similarity, and hybrid search
-- **Action Agent** — a Strands-based LLM agent that autonomously calls knowledge tools to complete complex tasks
-
-## Key Features
-
-- **Multi-format document ingestion** — PDF, DOCX, PPTX, XLSX, HTML, images with automatic OCR for scanned documents (Tesseract / RapidOCR)
-- **Smart chunking & embeddings** — long documents are automatically split into overlapping chunks (512 chars, 64 overlap), each chunk independently embedded for fine-grained retrieval
-- **Three search modes** — vector semantic search, SQL structured filtering, hybrid search with automatic mode selection
-- **AI agent chat** — multi-turn conversations where the agent can search the knowledge base, read documents, process files, and search the web
-- **Web search** — Tavily API integration for real-time internet search
-- **Skills system** — reusable prompt templates (20+ built-in), extensible with custom Python tools
-- **File storage** — MinIO / S3-compatible object storage with file upload and presigned download URLs
-- **Session persistence** — conversation history stored in the database with session management and replay
-- **Agent Profiles** — users can create multiple agent configurations (custom instructions, model selection, tool/skill whitelists, temperature) and switch between them in conversations
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Backend | FastAPI + Uvicorn |
-| Database | PostgreSQL 16 + pgvector (HNSW indexes) |
-| ORM | SQLAlchemy 2.0 (async) + Alembic |
-| Embeddings | Qwen `text-embedding-v4` (1024 dims) |
-| LLM | Azure OpenAI / Qwen (switchable) |
-| Agent framework | Strands Agents |
-| Document parsing | Docling (PDF/DOCX/PPTX/XLSX) + Tesseract OCR |
-| Web search | Tavily API |
-| File storage | MinIO (S3-compatible) |
-| CLI | Typer + Rich |
-| Frontend | React 19 + TypeScript + Tailwind CSS 4 + Vite |
+| Backend | FastAPI, SQLAlchemy Async, Alembic |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4 |
+| Database | PostgreSQL 16, pgvector |
+| Object Storage | MinIO / S3-compatible |
+| Agent | Strands Agents |
+| Document Extraction | Docling, OCR |
+| Retrieval | SQL + vector + hybrid |
+| Jobs | Background jobs + system job observability |
+
+## Main Directories
+
+```text
+src/pkg/
+├── api/                    # FastAPI routes
+├── services/               # business logic, retrieval, ingestion, agent tools, background jobs
+├── models/                 # SQLAlchemy models
+├── schemas/                # Pydantic schemas
+web/
+├── src/pages/              # React pages
+├── src/components/         # shared components
+└── src/lib/                # frontend API and utilities
+alembic/versions/           # database migrations
+skills/                     # reusable skills
+scripts/                    # ops / import helper scripts
+tests/                      # tests
+```
 
 ## Quick Start
 
-### 1. Start core services
+### 1. Start infrastructure
 
 ```bash
 docker compose up -d
 ```
 
-This starts PostgreSQL and MinIO:
+Default services:
 
 - PostgreSQL: `localhost:5433`
 - MinIO API: `http://127.0.0.1:9000`
 - MinIO Console: `http://127.0.0.1:9001`
 
-### 2. Install dependencies
+### 2. Install backend dependencies
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-```
-
-Tesseract OCR (optional, for scanned document recognition):
-
-```bash
-sudo apt install tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim libtesseract-dev
 ```
 
 ### 3. Configure environment
@@ -97,26 +127,18 @@ sudo apt install tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim libtesser
 cp .env.example .env
 ```
 
-Key configuration:
+Important variables:
 
-| Variable | Description | Default |
-|---|---|---|
-| `LLM_PROVIDER` | LLM provider (`azure` / `qwen`) | `qwen` |
-| `QWEN_API_KEY` | Qwen API key | — |
-| `EMBEDDING_API_KEY` | Embedding API key | — |
-| `EMBEDDING_MODEL` | Embedding model | `text-embedding-v4` |
-| `TAVILY_API_KEY` | Tavily web search API key | — |
-| `AZURE_OPENAI_API_KEY` | Azure OpenAI key (when using Azure) | — |
-| `DATABASE_URL` | Database connection | `postgresql+asyncpg://...localhost:5433/knowledge_graph` |
-| `POSTGRES_PASSWORD` | PostgreSQL password (for Docker Compose) | — |
-| `MINIO_ENDPOINT` | MinIO endpoint | `http://127.0.0.1:9000` |
-| `MINIO_ROOT_PASSWORD` | MinIO password (for Docker Compose) | — |
-| `DOCLING_OCR_ENGINE` | OCR engine (`tesseract` / `rapidocr`) | `tesseract` |
-| `CHUNK_SIZE` | Chunk size in characters | `512` |
-| `CHUNK_OVERLAP` | Chunk overlap in characters | `64` |
-| `ALLOWED_MODELS` | User-selectable LLM models (JSON array) | `["qwen-plus","qwen-max","qwen-turbo"]` |
-| `JWT_SECRET_KEY` | JWT signing secret (min 32 chars) | — |
-| `ADMIN_INIT_PASSWORD` | Admin initial password | — |
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET_KEY` | JWT secret, at least 32 chars |
+| `ADMIN_INIT_PASSWORD` | admin bootstrap password |
+| `LLM_PROVIDER` | LLM provider |
+| `QWEN_API_KEY` / `AZURE_OPENAI_API_KEY` | LLM credentials |
+| `EMBEDDING_API_KEY` | embedding credentials |
+| `MINIO_ENDPOINT` | object storage endpoint |
+| `TAVILY_API_KEY` | web search capability |
 
 ### 4. Initialize the database
 
@@ -124,140 +146,106 @@ Key configuration:
 alembic upgrade head
 ```
 
-### 5. Import knowledge
-
-Place files in `data/sources/` (raw materials) and `data/notes/` (notes). Supports Markdown and binary documents (PDF, DOCX, etc.):
+### 5. Start backend
 
 ```bash
-pkg sync
-```
-
-### 6. Start services
-
-**Backend API:**
-
-```bash
-# Option 1: Using the CLI command (recommended for dev, includes hot reload)
 pkg serve
-
-# Option 2: Using uvicorn directly
-uvicorn pkg.api.app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The backend runs at `http://localhost:8000` by default. Swagger docs at `http://localhost:8000/docs`.
+Default endpoints:
 
-**Frontend:**
+- API: `http://localhost:8000`
+- Swagger: `http://localhost:8000/docs`
+
+### 6. Start frontend
 
 ```bash
 cd web
-npm install    # first run or when dependencies change
+npm install
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5173` by default, with a proxy configured to forward `/api` requests to the backend.
+Default endpoint:
 
-## CLI Usage
+- Frontend: `http://localhost:5173`
+
+## Common Dev Commands
+
+### Backend
 
 ```bash
-pkg sync                                          # Sync files to database
-pkg search "knowledge graph"                      # Search knowledge base
-pkg search "embedding" --mode vector --top-k 10   # Vector search
-pkg add-note "Meeting Notes" --content "..." --tags meeting  # Add a note
-pkg add-source "Paper Title" --source-type article           # Add a source
-pkg stats                                          # View statistics
-pkg ask "Summarize the three-layer architecture"   # One-shot Q&A
-pkg chat                                           # Multi-turn chat
-pkg skills                                         # List available skills
-pkg serve                                          # Start API server
+.venv/bin/python -m pytest
+.venv/bin/python -m pytest tests/test_connectors.py
+python -m py_compile src/pkg/api/app.py
+pkg serve
 ```
 
-## Agent Tools
+### Frontend
 
-The Action Agent has the following built-in tools and selects them autonomously based on the task:
-
-| Tool | Description |
-|---|---|
-| `search_knowledge` | Semantic / structured knowledge base search |
-| `read_note` | Read full note content |
-| `read_source` | Read full source content |
-| `list_notes` | Browse notes by domain / tag / project |
-| `list_sources` | Browse sources by type |
-| `knowledge_stats` | Knowledge base statistics |
-| `process_document` | Document processing (PDF/DOCX/XLSX/PPTX operations) |
-| `web_search` | Internet search (Tavily) |
-
-The agent also dynamically loads Skill tools from the `skills/` directory.
-
-## API Endpoints
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `GET/POST` | `/sources` | List / create sources |
-| `POST` | `/sources/upload` | Upload source files |
-| `GET` | `/sources/{id}` | Get source details |
-| `GET` | `/sources/{id}/file` | Download original source file |
-| `GET/POST` | `/notes` | List / create notes |
-| `PATCH` | `/notes/{id}` | Update a note |
-| `POST` | `/notes/upload` | Upload note files |
-| `POST` | `/search` | Search the knowledge base |
-| `POST` | `/action` | Invoke the Action Agent |
-| `POST` | `/action/stream` | Stream Action Agent response |
-| `GET/POST` | `/chat-sessions` | Session management |
-| `GET/PATCH/DELETE` | `/chat-sessions/{id}` | Session details / update / delete |
-| `GET/POST` | `/agent-profiles` | Agent Profile management |
-| `GET/PATCH/DELETE` | `/agent-profiles/{id}` | Profile details / update / delete |
-| `POST` | `/agent-profiles/{id}/set-default` | Set as default profile |
-| `GET` | `/agent-profiles/available-tools` | Available tools list |
-| `GET` | `/agent-profiles/allowed-models` | Allowed models list |
-| `GET/POST` | `/skills` | Skills management |
-| `POST` | `/sync` | Trigger file sync |
-
-## Project Structure
-
-```text
-src/pkg/
-├── api/                    # FastAPI routes
-│   ├── app.py              # App entrypoint & middleware
-│   ├── sources.py          # Source CRUD + file upload
-│   ├── notes.py            # Note CRUD + file upload
-│   ├── search.py           # Search + sync endpoints
-│   ├── action.py           # Action Agent API (sync / streaming)
-│   ├── chat_sessions.py    # Multi-turn session management
-│   ├── agent_profiles.py   # Agent Profile CRUD
-│   └── skills.py           # Skills CRUD
-├── models/                 # SQLAlchemy models
-│   ├── source.py           # Source + SourceEmbedding + SourceChunk
-│   ├── note.py             # Note + NoteEmbedding
-│   ├── chat_session.py     # ChatSession
-│   ├── agent_profile.py    # AgentProfile
-│   └── skill.py            # Skill
-├── schemas/                # Pydantic validation schemas
-├── services/
-│   ├── retriever.py        # Retriever Agent (SQL / vector / hybrid)
-│   ├── action_agent.py     # Action Agent + system prompt
-│   ├── llm.py              # LLM client factory (Azure / Qwen)
-│   ├── embedding.py        # Embedding service (auto-batching)
-│   ├── chunking.py         # Document chunking
-│   ├── document_extractor.py  # Docling extraction + OCR
-│   ├── storage.py          # MinIO object storage
-│   ├── sync_pipeline.py    # File sync pipeline
-│   ├── tools.py            # Knowledge tools (search / read / stats)
-│   ├── tools_web.py        # Web search tool (Tavily)
-│   ├── tools_document.py   # Document processing tool
-│   └── skills.py           # Skill loading & expansion
-├── cli.py                  # Typer CLI
-├── config.py               # Configuration management
-└── db.py                   # Database connection
-web/                        # React frontend
-├── src/pages/              # Pages: Chat, Search, Notes, Sources, Skills, Profiles
-├── src/components/         # Components: ChatMessage, SearchResultCard, Layout
-└── src/lib/                # API client, utilities
-skills/                     # Skill templates (20+ built-in)
-data/
-├── sources/                # Raw source materials
-└── notes/                  # Structured notes
+```bash
+cd web
+npm run dev
+npm run build
 ```
+
+## Typical Workflow
+
+### 1. Ingest materials
+
+- create a source
+- upload a file or provide a URL
+- let the system extract text, metadata, chunks, and embeddings
+
+### 2. Retrieve knowledge
+
+- filter by tag, time, source, or category
+- use vector search for semantic similarity
+- use hybrid retrieval for stronger recall
+
+### 3. Let the agent work
+
+The agent can:
+
+- search the knowledge base
+- read sources, notes, and memory
+- start workflow prompts
+- generate summaries, research drafts, and wiki refresh suggestions
+- use web search for external evidence
+
+### 4. Build durable knowledge
+
+- turn sources into notes
+- connect notes into the memory graph
+- compile mature topics into wiki pages
+- confirm changes through review suggestions
+
+## Language Switching
+
+The current README uses a **two-file switch**:
+
+- Chinese: `README.md`
+- English: `README.en.md`
+- linked from the top of each file
+
+Why this works well:
+
+- stable on GitHub
+- no generator or scripts required
+- low maintenance cost
+- intuitive for repository visitors
+
+If you later want full documentation i18n, a better structure is:
+
+- `docs/zh/*`
+- `docs/en/*`
+- Docusaurus / VitePress / MkDocs Material
+
+## Development Notes
+
+- add Alembic migrations whenever persisted fields change
+- keep `src/pkg/schemas/` and `web/src/lib/api/` aligned with API changes
+- update `AGENTS.md` when agent tools, workflows, or profile behavior change
+- prefer narrow validation first, then broader checks
 
 ## License
 
