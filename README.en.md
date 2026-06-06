@@ -2,44 +2,89 @@
   <img src="assets/seagull.png" alt="Seagull Logo" width="180" />
 </p>
 
-<h1 align="center">Seagull — Personal Knowledge Graph</h1>
+<h1 align="center">Seagull — Your Knowledge Workspace</h1>
 
 <p align="center">
-  A personal research and knowledge-mining system that turns Markdown, PDFs, web pages, RSS feeds, GitHub repositories, and arXiv papers into a searchable, traceable, conversational knowledge graph.
+  A personal research and knowledge organization system that turns Markdown, PDFs, web pages, RSS feeds, GitHub repositories, and arXiv papers into a searchable, structured, conversational knowledge graph.
 </p>
 
 <p align="center">
   <a href="README.md">中文</a> | <a href="README.en.md">English</a>
 </p>
 
-## Overview
+## Project Scope
 
-Seagull is a **FastAPI + React** based personal knowledge mining system. The goal is not just note management, but a durable **Personal Knowledge Graph** with:
+Seagull is a **FastAPI + React** based personal knowledge management and research assistant system. It is not just a note-taking app: it connects external materials, personal notes, memory nodes, wiki pages, and agent workflows into a long-lived personal knowledge graph.
 
-- continuous source ingestion
-- traceable knowledge processing
-- deterministic-first retrieval
-- agent workflows on top of the knowledge base
+The current codebase already focuses on:
 
-Typical use cases:
+- multi-source ingestion and storage
+- core workflows for notes, sources, memory, wiki, and review
+- SQL / vector / hybrid retrieval
+- a tool-using Action Agent
+- users, sessions, agent profiles, and skills
 
-- individual researchers organizing long-term topics
-- content creators building sources, references, and viewpoints
-- AI builders creating a private retrieval-and-agent foundation
-- teams validating internal knowledge assistant prototypes
+## Implemented Features
 
-## Core Capabilities
+### Content and knowledge management
 
-- **Multi-source ingestion**: Markdown, PDF, Office documents, web pages, RSS, GitHub repositories, arXiv papers
-- **Knowledge layering**: Source → Note → Memory / Wiki / Review Suggestion
-- **Hybrid retrieval**: SQL filters, text-style search, vector search, hybrid recall
-- **Agent workflows**: Strands-based Action Agent using project tools for search, reading, writing, and organization
-- **Persistent sessions**: chat history, agent profiles, skills, and run events are stored
-- **Knowledge maintenance**: Review Suggestions, Wiki Refresh, Discovery, Memory Graph
-- **Object storage support**: local content plus MinIO / S3-compatible storage
-- **Extensible skills**: skills and agent profiles for different task modes
+- **Sources**: create, edit, delete, and upload source materials
+- **Notes**: create, edit, upload, export, and delete personal notes
+- **Memory Tree**: maintain memory nodes and contextual relationships
+- **Wiki**: inspect wiki pages, refresh suggestions, and wiki rules
+- **Review**: handle digest review and review suggestions
+- **Calendar Reminders API**: reminder CRUD is implemented on the backend and already consumed on the home page
 
-## Architecture
+### External ingestion and connectors
+
+- direct web URL import with readable text extraction
+- web directory article discovery and child article ingestion
+- RSS discovery, fetching, and summarization
+- GitHub repository search and import
+- arXiv paper search and import
+
+### Retrieval and agent features
+
+- SQL filtering
+- vector semantic retrieval
+- hybrid retrieval
+- streaming Action Agent chat
+- Agent Profiles
+- Skills management
+- agent run status and event logging
+
+### User and system features
+
+- user registration, login, and admin approval
+- user memory and user settings
+- background loops for RSS fetching, RSS summaries, user profiling, scheduled summarization, and connector trend collection
+- MinIO / S3-compatible object storage
+
+## Current Frontend Pages
+
+The current frontend already exposes these main pages:
+
+- `Home`
+- `Handbook`
+- `Search`
+- `Sources`
+- `Notes`
+- `Memory`
+- `Wiki`
+- `Review`
+- `Agent Chat`
+- `Settings`
+- `Admin Users`
+- `User Profile`
+- `Agent Profiles`
+
+Notes:
+
+- some backend capabilities exist before full frontend coverage is added
+- for example, `calendar reminders` is already used by the home page, but there is no full standalone Calendar page yet
+- this README describes features that are implemented and close to actual use, not speculative roadmap items
+
+## System Structure
 
 ```text
 Raw Sources
@@ -47,25 +92,22 @@ Raw Sources
   ↓
 Ingestion & Extraction
   ├─ text extraction
-  ├─ chunking / embeddings
+  ├─ chunking and embeddings
   └─ metadata normalization
   ↓
-Knowledge Layers
+Knowledge Objects
   ├─ Sources
   ├─ Notes
   ├─ Memory Nodes / Edges
   ├─ Wiki Pages
-  └─ Reviews / Discovery
+  ├─ Review Suggestions
+  └─ Chat Sessions / Agent Runs
   ↓
-Retrieval Layer
-  ├─ SQL filters
-  ├─ Vector search
+Retrieval & Agent
+  ├─ SQL retrieval
+  ├─ Vector retrieval
   ├─ Hybrid retrieval
-  ↓
-Action Agent
-  ├─ Search / Read / Write tools
-  ├─ Workflow templates
-  └─ User profiles & skills
+  └─ Action Agent + Skills + Profiles
 ```
 
 ## Tech Stack
@@ -79,23 +121,22 @@ Action Agent
 | Agent | Strands Agents |
 | Document Extraction | Docling, OCR |
 | Retrieval | SQL + vector + hybrid |
-| Jobs | Background jobs + system job observability |
+| Async jobs | background loops + system jobs |
 
 ## Main Directories
 
 ```text
 src/pkg/
 ├── api/                    # FastAPI routes
-├── services/               # business logic, retrieval, ingestion, agent tools, background jobs
+├── services/               # retrieval, ingestion, tools, background jobs, connectors
 ├── models/                 # SQLAlchemy models
 ├── schemas/                # Pydantic schemas
 web/
-├── src/pages/              # React pages
-├── src/components/         # shared components
-└── src/lib/                # frontend API and utilities
+├── src/pages/              # frontend pages
+├── src/components/         # reusable components
+└── src/lib/                # API clients and utilities
 alembic/versions/           # database migrations
 skills/                     # reusable skills
-scripts/                    # ops / import helper scripts
 tests/                      # tests
 ```
 
@@ -138,7 +179,7 @@ Important variables:
 | `QWEN_API_KEY` / `AZURE_OPENAI_API_KEY` | LLM credentials |
 | `EMBEDDING_API_KEY` | embedding credentials |
 | `MINIO_ENDPOINT` | object storage endpoint |
-| `TAVILY_API_KEY` | web search capability |
+| `TAVILY_API_KEY` | web search credentials |
 
 ### 4. Initialize the database
 
@@ -192,60 +233,67 @@ npm run build
 
 ### 1. Ingest materials
 
-- create a source
-- upload a file or provide a URL
+- upload files or provide URLs in `Sources`
 - let the system extract text, metadata, chunks, and embeddings
+- supplement the graph with GitHub, arXiv, and RSS ingestion
 
-### 2. Retrieve knowledge
+### 2. Build knowledge
 
-- filter by tag, time, source, or category
-- use vector search for semantic similarity
-- use hybrid retrieval for stronger recall
+- turn sources into personal notes
+- move recurring topics into Memory
+- compile more stable topics into Wiki pages
 
-### 3. Let the agent work
+### 3. Retrieve and ask
 
-The agent can:
+- use Search to find sources, notes, and topics
+- use Agent Chat for summarization, comparison, drafting, and research assistance
+- review important outputs before storing them back into the knowledge base
 
-- search the knowledge base
-- read sources, notes, and memory
-- start workflow prompts
-- generate summaries, research drafts, and wiki refresh suggestions
-- use web search for external evidence
+### 4. Maintain the system
 
-### 4. Build durable knowledge
+- review pending items regularly
+- inspect wiki refresh suggestions
+- manage users and admin settings when needed
 
-- turn sources into notes
-- connect notes into the memory graph
-- compile mature topics into wiki pages
-- confirm changes through review suggestions
+## API Overview
+
+Main backend route groups currently include:
+
+- `/auth`
+- `/sources`
+- `/notes`
+- `/search`
+- `/action`
+- `/chat-sessions`
+- `/agent-profiles`
+- `/agent-runs`
+- `/skills`
+- `/knowledge`
+- `/categories`
+- `/memory`
+- `/wiki`
+- `/review`
+- `/connectors`
+- `/calendar/reminders`
 
 ## Language Switching
 
-The current README uses a **two-file switch**:
+README uses a two-file switch:
 
 - Chinese: `README.md`
 - English: `README.en.md`
-- linked from the top of each file
 
-Why this works well:
+Both files link to each other from the top.
 
-- stable on GitHub
-- no generator or scripts required
-- low maintenance cost
-- intuitive for repository visitors
+## Current Status
 
-If you later want full documentation i18n, a better structure is:
+This repository is an **actively evolving product codebase**. Many capabilities are already implemented, but there are still areas where:
 
-- `docs/zh/*`
-- `docs/en/*`
-- Docusaurus / VitePress / MkDocs Material
+- frontend coverage lags behind backend capability
+- some UX flows are still being filled in
+- a few pages still have in-progress TypeScript issues
 
-## Development Notes
-
-- add Alembic migrations whenever persisted fields change
-- keep `src/pkg/schemas/` and `web/src/lib/api/` aligned with API changes
-- update `AGENTS.md` when agent tools, workflows, or profile behavior change
-- prefer narrow validation first, then broader checks
+For that reason, this README is intentionally aligned to currently implemented, near-usable functionality rather than roadmap-style promises.
 
 ## License
 

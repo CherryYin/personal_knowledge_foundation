@@ -2,44 +2,89 @@
   <img src="assets/seagull.png" alt="Seagull Logo" width="180" />
 </p>
 
-<h1 align="center">Seagull — Personal Knowledge Graph</h1>
+<h1 align="center">Seagull — Your Knowledge Workspace</h1>
 
 <p align="center">
-  面向个人研究与知识沉淀的知识图谱系统，把 Markdown、PDF、网页、RSS、GitHub 仓库、arXiv 论文等原始资料转成可搜索、可追溯、可对话的知识网络。
+  一个面向个人研究与知识沉淀的知识图谱系统，把 Markdown、PDF、网页、RSS、GitHub 仓库、arXiv 论文等资料转成可检索、可组织、可对话的个人知识网络。
 </p>
 
 <p align="center">
   <a href="README.md">中文</a> | <a href="README.en.md">English</a>
 </p>
 
-## 项目简介
+## 项目定位
 
-Seagull 是一个 **FastAPI + React** 驱动的个人知识挖掘系统，目标不是简单做“笔记管理”，而是建立一个长期可维护的 **Personal Knowledge Graph**：
+Seagull 是一个 **FastAPI + React** 驱动的个人知识管理与研究辅助系统。它不是单纯的“笔记应用”，而是试图把外部资料、个人笔记、记忆节点、Wiki 页面和 Agent 工作流连接起来，形成一个长期可维护的个人知识图谱。
 
-- 原始资料可持续导入
-- 知识处理链路可追踪
-- 检索尽量确定性
-- Agent 能在知识库之上完成复杂任务
+当前仓库已经实现的重点是：
 
-它适合以下场景：
+- 多种资料导入与存储
+- 笔记、资料、Memory、Wiki、Review 的基础工作流
+- 基于 SQL / 向量 / 混合方式的检索
+- 支持工具调用的 Action Agent
+- 用户、权限、会话、Agent Profile、Skills 等基础能力
 
-- 个人研究者整理长期主题资料
-- 内容创作者沉淀选题、引用与观点
-- AI 应用开发者构建可检索、可写入的个人知识底座
-- 团队内部做私有知识助理的原型验证
+## 当前已实现功能
 
-## 核心能力
+### 资料与内容管理
 
-- **多源导入**：Markdown、PDF、Office 文档、网页、RSS、GitHub 仓库、arXiv 论文
-- **知识分层**：从 Source → Note → Memory / Wiki / Review Suggestion 逐步沉淀
-- **混合检索**：SQL 过滤、全文风格搜索、向量语义搜索、混合召回
-- **Agent 工作流**：基于 Strands Action Agent 调用项目工具进行搜索、阅读、写入与组织
-- **持久化会话**：聊天记录、Agent 配置、技能、运行事件都可保留
-- **知识维护机制**：Review Suggestions、Wiki Refresh、Discovery、Memory Graph
-- **文件与对象存储**：支持本地内容与 MinIO / S3 兼容对象存储
-- **可扩展技能**：支持 Skills 与 Agent Profile，适配不同任务模式
+- **Sources**：创建、编辑、删除、上传原始资料
+- **Notes**：创建、编辑、上传、导出、删除个人笔记
+- **Memory Tree**：维护记忆节点与关联上下文
+- **Wiki**：查看 Wiki 页面、刷新建议与规则
+- **Review**：处理 digest 和 review suggestions
+- **Calendar Reminders API**：后端已支持提醒事项 CRUD，首页已消费提醒数据
 
-## 架构概览
+### 外部导入与连接器
+
+- 直接导入网页 URL，并抽取正文内容
+- Web 目录文章发现与子文章导入
+- RSS 自动发现、抓取和汇总
+- GitHub 仓库搜索与导入
+- arXiv 论文搜索与导入
+
+### 检索与 Agent
+
+- SQL 条件过滤
+- 向量语义检索
+- 混合检索
+- Action Agent 流式对话
+- Agent Profiles
+- Skills 管理
+- Agent run 事件与状态记录
+
+### 用户与系统能力
+
+- 用户注册、登录、管理员审批
+- 用户记忆与用户设置
+- 后台任务循环：RSS 抓取、RSS 汇总、用户画像、定时总结、连接器趋势收集
+- MinIO / S3 兼容对象存储
+
+## 当前前端页面
+
+当前前端已经提供这些主要页面入口：
+
+- `Home`
+- `Handbook`
+- `Search`
+- `Sources`
+- `Notes`
+- `Memory`
+- `Wiki`
+- `Review`
+- `Agent Chat`
+- `Settings`
+- `Admin Users`
+- `User Profile`
+- `Agent Profiles`
+
+说明：
+
+- 后端已有部分能力接口，但前端入口还在逐步补齐
+- 例如 `calendar reminders` 当前已经被首页调用，但还没有完整独立的 Calendar 页面
+- 仓库里存在部分开发中页面/能力，README 这里仅描述已经接近可用或已接入主流程的部分
+
+## 系统结构
 
 ```text
 Raw Sources
@@ -47,25 +92,22 @@ Raw Sources
   ↓
 Ingestion & Extraction
   ├─ 文本抽取
-  ├─ 分块 / 嵌入
+  ├─ 分块与嵌入
   └─ 元数据整理
   ↓
-Knowledge Layers
+Knowledge Objects
   ├─ Sources
   ├─ Notes
   ├─ Memory Nodes / Edges
   ├─ Wiki Pages
-  └─ Reviews / Discovery
+  ├─ Review Suggestions
+  └─ Chat Sessions / Agent Runs
   ↓
-Retrieval Layer
-  ├─ SQL filters
-  ├─ Vector search
+Retrieval & Agent
+  ├─ SQL retrieval
+  ├─ Vector retrieval
   ├─ Hybrid retrieval
-  ↓
-Action Agent
-  ├─ Search / Read / Write tools
-  ├─ Workflow templates
-  └─ User profiles & skills
+  └─ Action Agent + Skills + Profiles
 ```
 
 ## 技术栈
@@ -79,23 +121,22 @@ Action Agent
 | Agent | Strands Agents |
 | 文档抽取 | Docling, OCR |
 | 检索 | SQL + 向量 + 混合检索 |
-| 任务系统 | Background jobs + system job observability |
+| 异步任务 | 后台循环任务 + system jobs |
 
 ## 主要目录
 
 ```text
 src/pkg/
 ├── api/                    # FastAPI 路由
-├── services/               # 业务逻辑、检索、导入、Agent 工具、后台任务
+├── services/               # 检索、导入、工具、后台任务、连接器
 ├── models/                 # SQLAlchemy 模型
 ├── schemas/                # Pydantic 模型
 web/
-├── src/pages/              # React 页面
-├── src/components/         # 通用组件
-└── src/lib/                # 前端 API 与工具函数
+├── src/pages/              # 前端页面
+├── src/components/         # 复用组件
+└── src/lib/                # API 客户端与工具函数
 alembic/versions/           # 数据库迁移
-skills/                     # 可复用技能
-scripts/                    # 运维 / 导入辅助脚本
+skills/                     # 可复用 skills
 tests/                      # 测试
 ```
 
@@ -135,10 +176,10 @@ cp .env.example .env
 | `JWT_SECRET_KEY` | JWT 密钥，至少 32 字符 |
 | `ADMIN_INIT_PASSWORD` | 管理员初始化密码 |
 | `LLM_PROVIDER` | 模型提供商 |
-| `QWEN_API_KEY` / `AZURE_OPENAI_API_KEY` | LLM 调用凭据 |
-| `EMBEDDING_API_KEY` | Embedding 调用凭据 |
+| `QWEN_API_KEY` / `AZURE_OPENAI_API_KEY` | LLM 凭据 |
+| `EMBEDDING_API_KEY` | Embedding 凭据 |
 | `MINIO_ENDPOINT` | 对象存储地址 |
-| `TAVILY_API_KEY` | Web 搜索能力 |
+| `TAVILY_API_KEY` | Web 搜索凭据 |
 
 ### 4. 初始化数据库
 
@@ -188,64 +229,71 @@ npm run dev
 npm run build
 ```
 
-## 典型工作流
+## 典型使用流程
 
 ### 1. 导入资料
 
-- 新建 source
-- 上传文件或填写 URL
-- 系统抽取正文、元数据、嵌入与切块
+- 在 `Sources` 中上传文件或填写 URL
+- 让系统抽取正文、元数据、嵌入与切块
+- 通过连接器补充 GitHub / arXiv / RSS 外部资料
 
-### 2. 检索知识
+### 2. 沉淀知识
 
-- 按标签、时间、来源、类别过滤
-- 使用向量检索查找相似内容
-- 用混合检索提高召回质量
+- 从 Source 提炼出自己的 Note
+- 把高频主题整理进 Memory
+- 把更稳定的知识整理到 Wiki
 
-### 3. 让 Agent 工作
+### 3. 检索与问答
 
-Agent 可以：
+- 用 Search 搜索资料、笔记、主题
+- 在 Agent Chat 中让 Agent 进行总结、对比、整理和草拟
+- 对重要输出做人审，再沉淀回知识库
 
-- 搜索知识库
-- 阅读 source / note / memory
-- 发起工作流提示
-- 生成总结、研究草稿、Wiki 更新建议
-- 调用 Web 搜索补充外部信息
+### 4. 维护系统
 
-### 4. 沉淀长期知识
+- 定期查看 Review 队列
+- 关注 Wiki refresh 建议
+- 管理员审批用户和系统配置
 
-- 把 source 转成 note
-- 把 note 连接到 memory graph
-- 把成熟主题编译成 wiki page
-- 通过 review suggestions 做人工确认
+## API 概览
 
-## 中英文切换
+当前主要后端路由包括：
 
-当前 README 采用 **双文件切换**：
+- `/auth`
+- `/sources`
+- `/notes`
+- `/search`
+- `/action`
+- `/chat-sessions`
+- `/agent-profiles`
+- `/agent-runs`
+- `/skills`
+- `/knowledge`
+- `/categories`
+- `/memory`
+- `/wiki`
+- `/review`
+- `/connectors`
+- `/calendar/reminders`
+
+## 文档语言切换
+
+README 采用双文件切换：
 
 - 中文：`README.md`
 - 英文：`README.en.md`
-- 页首通过互链进行切换
 
-这种方式优点：
+页首提供互链，适合 GitHub 直接浏览。
 
-- GitHub 展示稳定
-- 不依赖脚本或站点生成器
-- 维护成本低
-- 分享仓库时最直观
+## 当前状态说明
 
-如果后续你希望做站点化文档，我建议升级为：
+这个仓库目前是一个**持续演进中的产品型代码库**。已有不少能力已经落地，但前后端还存在一部分：
 
-- `docs/zh/*`
-- `docs/en/*`
-- 使用 Docusaurus / VitePress / MkDocs Material 做完整 i18n
+- 页面入口尚未完全覆盖所有后端能力
+- 某些功能仍在补齐交互或整理阶段
+- 个别页面存在开发中的 TypeScript 问题
 
-## 开发建议
-
-- 新增持久化字段时同步补 Alembic migration
-- API 返回结构变动时同步更新 `src/pkg/schemas/` 与 `web/src/lib/api/`
-- 调整 Agent 工具、技能、工作流时同步更新 `AGENTS.md`
-- 优先做窄范围测试，再做全量验证
+因此 README 更强调“当前已实现并已接入主流程的能力”，避免写成超前路线图。
 
 ## License
 
