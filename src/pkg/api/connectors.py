@@ -5,7 +5,6 @@ from pkg.api.deps import get_current_user
 from pkg.db import get_session
 from pkg.models.user import User
 from pkg.services.connector_cache import connector_cache_key, mark_connector_item_saved, upsert_connector_search_items
-from pkg.services.discovery import generate_discovery_items
 from pkg.schemas.connector import (
     ArxivImportRequest,
     ArxivSearchRequest,
@@ -49,7 +48,6 @@ async def search_arxiv_connector(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"arXiv search failed: {exc}") from exc
     cached = await upsert_connector_search_items(session, user_id=user.id, provider="arxiv", items=items)
-    await generate_discovery_items(session, user_id=user.id, providers=["arxiv"], limit=body.max_results, commit=False)
     await session.commit()
     for item in items:
         cache_item = cached.get(connector_cache_key("arxiv", item))
@@ -119,7 +117,6 @@ async def search_github_connector(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"GitHub search failed: {exc}") from exc
     cached = await upsert_connector_search_items(session, user_id=user.id, provider="github", items=items)
-    await generate_discovery_items(session, user_id=user.id, providers=["github"], limit=body.max_results, commit=False)
     await session.commit()
     for item in items:
         cache_item = cached.get(connector_cache_key("github", item))

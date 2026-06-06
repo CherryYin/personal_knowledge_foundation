@@ -16,7 +16,6 @@ const WikiPage = lazy(() => import("./pages/WikiPage").then((m) => ({ default: m
 const WikiDetailPage = lazy(() => import("./pages/WikiDetailPage").then((m) => ({ default: m.WikiDetailPage })));
 const WikiRulesPage = lazy(() => import("./pages/WikiRulesPage").then((m) => ({ default: m.WikiRulesPage })));
 const AgentProfilesPage = lazy(() => import("./pages/AgentProfilesPage").then((m) => ({ default: m.AgentProfilesPage })));
-const AgentWorkspacePage = lazy(() => import("./pages/AgentWorkspacePage").then((m) => ({ default: m.AgentWorkspacePage })));
 const UserProfilePage = lazy(() => import("./pages/UserProfilePage").then((m) => ({ default: m.UserProfilePage })));
 const MemoryTreePage = lazy(() => import("./pages/MemoryTreePage").then((m) => ({ default: m.MemoryTreePage })));
 const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));

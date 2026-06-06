@@ -46,9 +46,9 @@ export function SourcesPage() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [pdfType, setPdfType] = useState("text");
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
-  const [paperForm, setPaperForm] = useState({ query: "", author: "", category: "", paperId: "", maxResults: 5, categoryId: 1 });
+  const [arxivForm, setPaperForm] = useState({ query: "", author: "", category: "", paperId: "", maxResults: 5, categoryId: 1 });
   const [githubForm, setGithubForm] = useState({ query: "", fullName: "", language: "", topic: "", minStars: "", maxResults: 5, categoryId: 1, fetchReadme: true });
-  const [paperResults, setPaperResults] = useState<ArxivPaper[]>([]);
+  const [arxivResults, setPaperResults] = useState<ArxivPaper[]>([]);
   const [githubResults, setGithubResults] = useState<GitHubRepo[]>([]);
   const [connectorMessage, setConnectorMessage] = useState<string | null>(null);
   const [deleteReviewSource, setDeleteReviewSource] = useState<Source | null>(null);
@@ -134,64 +134,29 @@ export function SourcesPage() {
     },
   });
 
-  const paperSearchMutation = useMutation({
-    mutationFn: async () => {
-      const baseName = `Source search: ${paperForm.query || paperForm.paperId || "manual"}`;
-      let profile;
-      try {
-        profile = await paperDiscoveryApi.createProfile({
-          name: baseName,
-          goal_prompt: paperForm.query || paperForm.paperId || "paper search",
-          mode: "query",
-          provider: "openalex",
-          schedule: "manual",
-          max_results: paperForm.maxResults,
-          include_terms: [paperForm.query].filter(Boolean),
-          preferred_authors: [paperForm.author].filter(Boolean),
-          preferred_arxiv_categories: [paperForm.category].filter(Boolean),
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (!message.includes("409")) {
-          throw error;
-        }
-        const profiles = await paperDiscoveryApi.listProfiles();
-        profile = profiles.items.find((item) => item.name === baseName);
-        if (!profile) {
-          throw error;
-        }
-      }
-      await paperDiscoveryApi.runProfile(profile.id, { limit: paperForm.maxResults });
-      return paperDiscoveryApi.listCandidates(profile.id, paperForm.maxResults);
-    },
+  const arxivSearchMutation = useMutation({
+    mutationFn: () => connectorsApi.searchArxiv({
+      query: arxivForm.query || undefined,
+      author: arxivForm.author || undefined,
+      category: arxivForm.category || undefined,
+      paper_id: arxivForm.paperId || undefined,
+      max_results: arxivForm.maxResults,
+    }),
     onSuccess: (result) => {
-      setPaperDiscoveryItems(result.items);
-      const items = result.items.map(toPaperResult);
-      setPaperResults(items);
-      setConnectorMessage(`Found ${result.total} paper(s) via OpenAlex.`);
+      setArxivResults(result.items);
+      setConnectorMessage(`Found ${result.total} arXiv paper(s). Unsaved results are cached for 7 days.`);
     },
   });
 
-  const paperImportMutation = useMutation({
-    mutationFn: async (paper: ArxivPaper) => {
-      const discoveryItem = paperDiscoveryItems.find((item) => String(item.payload?.arxiv_id || item.item_key) === paper.arxiv_id);
-      if (discoveryItem) {
-        return discoveryApi.feedback(discoveryItem.id, "save");
-      }
-      const result = await connectorsApi.importArxiv({ paper, category_id: paperForm.categoryId });
-      return { item: null, source: result.source, created: result.created };
-    },
+  const arxivImportMutation = useMutation({
+    mutationFn: (paper: ArxivPaper) => connectorsApi.importArxiv({ paper, category_id: arxivForm.categoryId }),
     onSuccess: (result, paper) => {
       queryClient.invalidateQueries({ queryKey: ["sources"] });
       queryClient.invalidateQueries({ queryKey: ["memory-nodes"] });
-      queryClient.invalidateQueries({ queryKey: ["paper-discovery-candidates"] });
-      setPaperResults((items) => items.map((item) => item.arxiv_id === paper.arxiv_id ? { ...item, cache_status: "saved", cache_expires_at: null, source_id: result.source?.id ?? item.source_id } : item));
-      if (result.item) {
-        setPaperDiscoveryItems((items) => items.map((item) => item.id === result.item!.id ? result.item! : item));
-      }
+      setArxivResults((items) => items.map((item) => item.arxiv_id === paper.arxiv_id ? { ...item, cache_status: "saved", cache_expires_at: null, source_id: result.source.id } : item));
       setTypeFilter("article");
       setFeedView("parents");
-      setConnectorMessage(`${result.created ? "Imported" : "Updated"} ${result.source?.title ?? paper.title}`);
+      setConnectorMessage(`${result.created ? "Kept" : "Updated"} ${result.source.title}`);
     },
   });
 
@@ -469,11 +434,11 @@ export function SourcesPage() {
         {typeFilter === "article" && (
           <ArxivConnectorPanel
             categories={categories}
-            form={paperForm}
+            form={arxivForm}
             setForm={setPaperForm}
-            results={paperResults}
-            onSearch={() => paperSearchMutation.mutate()}
-            onImport={(paper) => paperImportMutation.mutate(paper)}
+            results={arxivResults}
+            onSearch={() => arxivSearchMutation.mutate()}
+            onImport={(paper) => arxivImportMutation.mutate(paper)}
             onOpenDetail={(paper) => setActivePaper({
               title: paper.title,
               authors: paper.authors,
@@ -485,9 +450,9 @@ export function SourcesPage() {
               categories: paper.categories,
               provider: "openalex",
             })}
-            isSearching={paperSearchMutation.isPending}
-            importingId={paperImportMutation.variables?.arxiv_id ?? null}
-            error={paperSearchMutation.error instanceof Error ? paperSearchMutation.error.message : paperImportMutation.error instanceof Error ? paperImportMutation.error.message : null}
+            isSearching={arxivSearchMutation.isPending}
+            importingId={arxivImportMutation.variables?.arxiv_id ?? null}
+            error={arxivSearchMutation.error instanceof Error ? arxivSearchMutation.error.message : arxivImportMutation.error instanceof Error ? arxivImportMutation.error.message : null}
             message={connectorMessage}
           />
         )}

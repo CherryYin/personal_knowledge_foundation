@@ -11,9 +11,6 @@ export function SettingsPage() {
 		{ title: "User Profile", description: "Review the learned profile used to adapt answers.", to: "/settings/profile", icon: Brain },
 		{ title: "Agent Profiles", description: "Configure how agents operate.", to: "/settings/agents", icon: Bot },
 		{ title: "Skills", description: "Manage reusable chat skills.", to: "/settings/skills", icon: Zap },
-		{ title: "Agent Workspace", description: "Inspect advanced agent runs and workspace data.", to: "/settings/workspace", icon: MonitorCog },
-		{ title: "System Jobs", description: "Inspect background work, failed jobs, and stuck processing with next-step guidance.", to: "/settings/jobs", icon: DatabaseZap },
-		{ title: "System Dashboard", description: "Inspect operational stats and knowledge rankings outside the daily Home workflow.", to: "/stats", icon: BarChart3 },
 		...(isAdmin ? [{ title: "Admin Users", description: "Manage user approvals and roles.", to: "/admin/users", icon: Shield }] : []),
 	];
 

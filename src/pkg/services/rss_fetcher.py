@@ -457,14 +457,6 @@ async def fetch_single_feed(feed_source: Source, session: AsyncSession) -> int:
     feed_source.metadata_ = meta
     await session.commit()
 
-    if new_count:
-        try:
-            from pkg.services.discovery import generate_discovery_items
-
-            await generate_discovery_items(session, user_id=feed_source.user_id, providers=["rss"], limit=settings.RSS_MAX_ARTICLES_PER_FEED)
-        except Exception:
-            logger.error("RSS discovery item generation failed for feed=%s", feed_source.id, exc_info=True)
-
     elapsed = time.monotonic() - start
     logger.info(
         "RSS fetched: source=%s new_articles=%d elapsed=%.1fs",

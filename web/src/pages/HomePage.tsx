@@ -11,7 +11,6 @@ import {
   FileText,
   MessageSquare,
   RefreshCw,
-  Search,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -84,21 +83,9 @@ export function HomePage() {
     queryKey: ["home-pending-notes"],
     queryFn: () => notesApi.list({ status: "pending_review", limit: 10 }),
   });
-  const { data: keptSourcesies } = useQuery({
-  });
-  const { data: recommendedSourcesies } = useQuery({
-  });
   const { data: chatSessions } = useQuery({
     queryKey: ["home-chat-sessions"],
     queryFn: () => chatSessionsApi.list({ limit: 5 }),
-  });
-  const { data: failedJobs } = useQuery({
-    queryKey: ["home-system-jobs-failed"],
-    queryFn: () => systemJobsApi.list({ status: "failed", limit: 5 }),
-  });
-  const { data: pendingJobs } = useQuery({
-    queryKey: ["home-system-jobs-pending"],
-    queryFn: () => systemJobsApi.list({ status: "pending", limit: 5 }),
   });
   const { data: pendingMemory } = useQuery({
     queryKey: ["home-memory-pending"],
@@ -121,21 +108,17 @@ export function HomePage() {
   const digestPending = counts?.digest_pending ?? 0;
   const pendingNotesCount = pendingNoteData?.total ?? 0;
   const pendingMemoryCount = pendingMemory?.total ?? 0;
-  const keptSourcesyCount = keptSourcesies?.total ?? 0;
-  const recommendedSourcesyCount = recommendedSourcesies?.total ?? 0;
-  const failedJobItems = failedJobs?.items ?? [];
-  const pendingJobItems = pendingJobs?.items ?? [];
+  const keptSourcesCount = sources.filter((source) => source.metadata_?.review_status === "kept").length;
   const recentSessions = chatSessions?.items ?? [];
   const needsRecompileWikis = staleWikis?.items ?? [];
 
   const focusCards = buildFocusCards({
-    failedJobs: failedJobItems,
     failedSources: failedSourceItems,
     pendingWikiCount,
     digestPending,
     reviewSuggestionCount,
     reviewableSources,
-    keptSourcesyCount,
+    keptSourcesCount,
     sources,
     sessions: recentSessions,
   }).slice(0, 5);
@@ -156,15 +139,8 @@ export function HomePage() {
     ...recentNotes.map((note) => noteCard(note)),
   ].sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || "")).slice(0, 8);
 
-  const continueCards = [
-    ...recentSessions.map((session) => sessionCard(session)),
-    ...needsRecompileWikis.map((wiki) => wikiCard(wiki)),
-  ].slice(0, 8);
-
   const systemCards = [
-    ...failedJobItems.map((job) => systemJobCard(job, "high")),
     ...failedSourceItems.map((source) => failedSourceCard(source)),
-    ...pendingJobItems.map((job) => systemJobCard(job, "medium")),
   ].slice(0, 6);
 
   const allClear = focusCards.length === 0 && needsReviewCards.length === 0 && systemCards.length === 0;
@@ -255,29 +231,27 @@ function card(id: string, title: string, description: string, reason: string, hr
 }
 
 function buildFocusCards({
-  failedJobs,
   failedSources,
   pendingWikiCount,
   digestPending,
   reviewSuggestionCount,
   reviewableSources,
-  keptSourcesyCount,
+  keptSourcesCount,
   sources,
   sessions,
 }: {
-  failedJobs: SystemJob[];
   failedSources: Source[];
   pendingWikiCount: number;
   digestPending: number;
   reviewSuggestionCount: number;
   reviewableSources: Source[];
-  keptSourcesyCount: number;
+  keptSourcesCount: number;
   sources: Source[];
   sessions: ChatSessionRecord[];
 }) {
   const cards: TodayCardData[] = [];
-  if (failedJobs.length || failedSources.length) {
-    cards.push(card("focus-failures", "System attention needed", "Some jobs or source processing steps failed.", "Processing failed", "/review", "Open Review", "high", AlertTriangle, failedJobs.length + failedSources.length));
+  if (failedSources.length) {
+    cards.push(card("focus-failed-sources", "Some sources failed processing", "Recent source imports need attention before they can be used reliably.", "Source processing failures", "/sources", "Inspect Sources", "high", AlertTriangle, failedSources.length));
   }
   if (pendingWikiCount) {
     cards.push(card("focus-wiki-refresh", "Wiki pages may need refresh", "New materials may affect stable wiki pages.", "Pending Wiki Refresh Queue", "/review/suggestions", "Open Review Suggestions", "high", RefreshCw, pendingWikiCount));
@@ -285,7 +259,8 @@ function buildFocusCards({
   if (digestPending || reviewSuggestionCount || reviewableSources.length) {
     cards.push(card("focus-review", "Review queue has work", "Generated or imported knowledge needs confirmation.", "Pending review", "/review", "Open Review", "high", Bell, digestPending + reviewSuggestionCount + reviewableSources.length));
   }
-  if (keptSourcesyCount) {
+  if (keptSourcesCount) {
+    cards.push(card("focus-kept-sources", "Promote kept sources into notes", "Saved external evidence is ready to turn into personal knowledge.", "Kept sources waiting for synthesis", "/sources?review=kept", "Open Sources", "medium", BookOpen, keptSourcesCount));
   }
   const recentSource = sources[0];
   if (recentSource) {
@@ -306,8 +281,6 @@ function noteCard(note: Note): TodayCardData {
   return card(`note-${note.id}`, note.title, note.abstract || note.note_type, "Recent personal note", `/notes/${encodeURIComponent(note.id)}`, "Open Note", "medium", FileText, undefined, note.updated_at || note.created_at);
 }
 
-}
-
 function sessionCard(session: ChatSessionRecord): TodayCardData {
   return card(`session-${session.id}`, session.title || "Untitled session", `${session.messages.length} messages`, "Recent Agent session", "/chat", "Continue Chat", "low", MessageSquare, undefined, session.updated_at);
 }
@@ -316,9 +289,6 @@ function wikiCard(wiki: WikiPage): TodayCardData {
   return card(`wiki-${wiki.id}`, wiki.title, wiki.stale_reason || wiki.summary || "Needs refresh", "Wiki needs refresh", `/wiki/${encodeURIComponent(wiki.id)}`, "Open Wiki", "medium", RefreshCw, undefined, wiki.stale_triggered_at || wiki.updated_at);
 }
 
-function systemJobCard(job: SystemJob, priority: Priority): TodayCardData {
-  return card(`job-${job.id}`, job.title || job.job_type, job.error_message || job.detail || job.status, `System job ${job.status}`, "/review", "Open Review", priority, AlertTriangle, undefined, job.updated_at);
-}
 
 function failedSourceCard(source: Source): TodayCardData {
   return card(`failed-source-${source.id}`, source.title, String(source.metadata_?.error || source.metadata_?.failure_reason || "Source processing needs attention"), "Source processing failed", `/sources/${encodeURIComponent(source.id)}`, "Open Source", "high", AlertTriangle, undefined, source.ingested_at);

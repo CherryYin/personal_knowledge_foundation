@@ -293,7 +293,7 @@ export function NoteDetailPage() {
                     {queuedRefreshCount !== null && (
                       <button
                         type="button"
-                        onClick={() => navigate("/review/wiki-suggestions")}
+                        onClick={() => navigate("/review/suggestions")}
                         className="mt-2 text-xs text-primary hover:underline"
                       >
                         {queuedRefreshCount > 0
