@@ -1,0 +1,210 @@
+"""Tests for notes API endpoints (/notes/*)."""
+
+from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+
+# ---------------------------------------------------------------------------
+# GET /notes/{note_id}
+# ---------------------------------------------------------------------------
+class TestGetNote:
+    def test_found(self, client, mock_session, fake_user):
+        note = _make_note("note-1", fake_user.id)
+        category = MagicMock()
+        category.name = "General"
+        mock_session.get.side_effect = [note, category]
+
+        resp = client.get("/notes/note-1")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["id"] == "note-1"
+        assert data["title"] == "Test Note"
+
+    def test_not_found(self, client, mock_session):
+        mock_session.get.return_value = None
+
+        resp = client.get("/notes/nonexistent")
+        assert resp.status_code == 404
+
+    def test_wrong_user(self, client, mock_session):
+        note = _make_note("note-1", "other-user")
+        mock_session.get.return_value = note
+
+        resp = client.get("/notes/note-1")
+        assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# GET /notes (list)
+# ---------------------------------------------------------------------------
+class TestListNotes:
+    def test_empty(self, client, mock_session):
+        mock_count = MagicMock()
+        mock_count.scalar.return_value = 0
+        mock_rows = MagicMock()
+        mock_rows.scalars.return_value = []
+        mock_session.execute.side_effect = [mock_count, mock_rows]
+
+        resp = client.get("/notes")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["total"] == 0
+        assert data["items"] == []
+
+    def test_default_excludes_digest_notes(self, client, mock_session):
+        mock_count = MagicMock()
+        mock_count.scalar.return_value = 0
+        mock_rows = MagicMock()
+        mock_rows.scalars.return_value = []
+        mock_session.execute.side_effect = [mock_count, mock_rows]
+
+        resp = client.get("/notes")
+        assert resp.status_code == 200
+
+        first_stmt = mock_session.execute.await_args_list[0].args[0]
+        assert "notes.note_type !=" in str(first_stmt)
+
+    def test_explicit_digest_filter_allowed(self, client, mock_session):
+        cleanup_rows = MagicMock()
+        cleanup_rows.scalars.return_value = []
+        mock_count = MagicMock()
+        mock_count.scalar.return_value = 0
+        mock_rows = MagicMock()
+        mock_rows.scalars.return_value = []
+        mock_session.execute.side_effect = [cleanup_rows, mock_count, mock_rows]
+
+        resp = client.get("/notes?note_type=digest")
+        assert resp.status_code == 200
+
+        count_stmt = mock_session.execute.await_args_list[1].args[0]
+        assert "notes.note_type !=" not in str(count_stmt)
+
+    def test_digest_cleanup_deletes_expired_pending_notes(self, client, mock_session, fake_user):
+        expired = _make_note("digest-expired", fake_user.id)
+        expired.note_type = "digest"
+        expired.status = "pending_review"
+        expired.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+        cleanup_rows = MagicMock()
+        cleanup_rows.scalars.return_value = [expired]
+        mock_count = MagicMock()
+        mock_count.scalar.return_value = 0
+        mock_rows = MagicMock()
+        mock_rows.scalars.return_value = []
+        mock_session.execute.side_effect = [cleanup_rows, mock_count, mock_rows]
+        mock_session.get.return_value = None
+
+        resp = client.get("/notes?note_type=digest")
+
+        assert resp.status_code == 200
+        mock_session.delete.assert_awaited_with(expired)
+        mock_session.commit.assert_awaited()
+
+
+# ---------------------------------------------------------------------------
+# DELETE /notes/{note_id}
+# ---------------------------------------------------------------------------
+class TestDeleteNote:
+    def test_success(self, client, mock_session, fake_user):
+        note = _make_note("note-1", fake_user.id, file_path=None)
+        mock_session.get.side_effect = [note, None]  # note, then embedding
+
+        resp = client.delete("/notes/note-1")
+        assert resp.status_code == 204
+        mock_session.delete.assert_awaited()
+        mock_session.commit.assert_awaited()
+
+    def test_not_found(self, client, mock_session):
+        mock_session.get.return_value = None
+
+        resp = client.delete("/notes/nonexistent")
+        assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# POST /notes/{note_id}/merge-digest
+# ---------------------------------------------------------------------------
+class TestMergeDigest:
+    @patch("pkg.api.notes.put_note_markdown_oss", new_callable=AsyncMock)
+    @patch("pkg.api.notes.get_embedding_service")
+    def test_success(self, mock_embedding_service, mock_put, client, mock_session, fake_user):
+        target = _make_note("digest-1", fake_user.id)
+        target.note_type = "digest"
+        target.status = "pending_review"
+        target.title = "RSS: AI - 2026-01-01"
+        target.content = "First digest"
+        target.tags = ["rss-summary"]
+        target.domains = ["rss"]
+        target.source_ids = ["src-1"]
+
+        source = _make_note("digest-2", fake_user.id)
+        source.note_type = "digest"
+        source.status = "pending_review"
+        source.title = "RSS: AI - 2026-01-02"
+        source.content = "Second digest"
+        source.tags = ["auto-generated"]
+        source.domains = ["rss", "ai"]
+        source.source_ids = ["src-2"]
+
+        rows = MagicMock()
+        rows.scalars.return_value = [source]
+        category = MagicMock()
+        category.name = "General"
+        emb = MagicMock()
+        mock_session.get.side_effect = [target, category, emb, emb]
+        mock_session.execute.return_value = rows
+        mock_put.return_value = "minio://notes/digest-1/note.md"
+        emb_svc = MagicMock()
+        emb_svc.embed_text = AsyncMock(return_value=[0.1, 0.2])
+        mock_embedding_service.return_value = emb_svc
+
+        resp = client.post("/notes/digest-1/merge-digest", json={"source_ids": ["digest-2"]})
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["id"] == "digest-1"
+        assert data["status"] == "kept"
+        assert "merged-digest" in data["tags"]
+        assert "src-1" in data["source_ids"]
+        assert "src-2" in data["source_ids"]
+        assert "First digest" in target.content
+        assert "Second digest" in target.content
+        mock_session.delete.assert_awaited()
+        mock_session.commit.assert_awaited()
+
+    def test_target_must_be_digest(self, client, mock_session, fake_user):
+        target = _make_note("note-1", fake_user.id)
+        mock_session.get.return_value = target
+
+        resp = client.post("/notes/note-1/merge-digest", json={"source_ids": ["digest-2"]})
+
+        assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+def _make_note(note_id: str, user_id: str, file_path: str | None = None):
+    note = MagicMock(spec=[])  # spec=[] prevents auto-attribute creation
+    note.id = note_id
+    note.user_id = user_id
+    note.category_id = 1
+    note.category_name = None
+    note.title = "Test Note"
+    note.note_type = "concept"
+    note.domains = ["AI"]
+    note.tags = ["test"]
+    note.abstract = "Summary"
+    note.content = "Full content"
+    note.project = None
+    note.status = "active"
+    note.confidence = "high"
+    note.source_ids = []
+    note.file_path = file_path
+    note.word_count = 2
+    note.expires_at = None
+    note.kept_at = None
+    note.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    note.updated_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return note
